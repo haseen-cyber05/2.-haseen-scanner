@@ -224,11 +224,15 @@ def run_full_scan(raw_url):
             })
 
     except Exception:
+    
         return {"error": "تعذر الاتصال بالموقع. تأكد من اتصالك بالإنترنت ومن صحة الرابط."}
 
     dns_info = check_dns_security(domain)
     if dns_info["spf"] and dns_info["dmarc"]:
-        score += 20            "status": "pass",
+        score += 20
+        checks.append({
+            "title": "حماية البريد من الانتحال (SPF & DMARC)",
+            "status": "pass",
             "detail": "سجلات SPF و DMARC مفعلة لحماية نطاقك من انتحال البريد.",
             "fix": "لا يلزم أي إجراء."
         })
@@ -282,5 +286,3 @@ def index():
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000)
 
-        checks.append({
-            "title": "حماية البريد من الانتحال (SPF & DMARC)",

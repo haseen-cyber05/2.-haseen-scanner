@@ -228,6 +228,59 @@ def run_full_scan(raw_url):
 
     dns_info = check_dns_security(domain)
     if dns_info["spf"] and dns_info["dmarc"]:
-        score += 20
+        score += 20            "status": "pass",
+            "detail": "سجلات SPF و DMARC مفعلة لحماية نطاقك من انتحال البريد.",
+            "fix": "لا يلزم أي إجراء."
+        })
+    else:
+        checks.append({
+            "title": "حماية البريد من الانتحال (SPF & DMARC)",
+            "status": "warn",
+            "detail": "أحد سجلات حماية البريد (SPF أو DMARC) غير مكتمل.",
+            "fix": "أضف سجلات SPF و DMARC في إعدادات DNS الخاصة بنطاقك."
+        })
+
+    if ssl_info.get("valid"):
+        score += 30
+        checks.append({
+            "title": "شهادة الأمان والتشفير (SSL/TLS)",
+            "status": "pass",
+            "detail": f"الشهادة صالحة وتنتهي في {ssl_info.get('expires', 'غير محدد')}.",
+            "fix": "لا يلزم أي إجراء."
+        })
+    else:
+        checks.append({
+            "title": "شهادة الأمان والتشفير (SSL/TLS)",
+            "status": "fail",
+            "detail": "الموقع لا يستخدم شهادة SSL صالحة أو أن الاتصال غير مشفر.",
+            "fix": "فعّل شهادة SSL مجانية (مثل Let's Encrypt) وأعد توجيه HTTP إلى HTTPS."
+        })
+
+    return {
+        "domain": domain,
+        "score": min(score, 100),
+        "checks": checks
+    }
+
+@app.route("/", methods=["GET", "POST"])
+def index():
+    result = None
+    error = None
+    url_input = ""
+    if request.method == "POST":
+        url_input = request.form.get("url", "").strip()
+        if not url_input:
+            error = "يرجى إدخال رابط الموقع أولاً."
+        else:
+            scan_data = run_full_scan(url_input)
+            if "error" in scan_data:
+                error = scan_data["error"]
+            else:
+                result = scan_data
+    return render_template_string(HTML_PAGE, result=result, error=error, url=url_input)
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=5000)
+
         checks.append({
             "title": "حماية البريد من الانتحال (SPF & DMARC)",
